@@ -554,7 +554,7 @@ function copyResult() {
 
 function tweetResult() {
   if (!lastResult) return;
-  const text = `年明けおみくじの結果: ${lastResult.rank} (score: ${lastResult.totalScore >= 0 ? '+' : ''}${lastResult.totalScore})`;
+  const text = `年明けおみくじの結果: ${lastResult.rank} (score: ${lastResult.totalScore >= 0 ? '+' : ''}${lastResult.totalScore})\n\n道連れにどうぞ\nhttps://isuka-ssp.github.io/omikuji/`;
   const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
   window.open(url, "_blank");
 }
