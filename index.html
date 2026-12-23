@@ -8,7 +8,7 @@
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
   * { box-sizing: border-box; }
   body {
-    font-family: 'Noto Sans JP', sans-serif;
+    font-family: 'Noto Sans JP', "Hiragino Sans", "Yu Gothic", sans-serif;
     background: #f5f0e8;
     color: #333;
     margin: 0;
@@ -17,7 +17,7 @@
   }
   .container { max-width: 720px; margin: 0 auto; }
   h1 {
-    font-family: 'Noto Serif JP', serif;
+    font-family: 'Noto Serif JP', "Hiragino Mincho ProN", "Yu Mincho", serif;
     text-align: center;
     font-size: 1.8rem;
     margin-bottom: 8px;
@@ -81,7 +81,7 @@
   .result-card.show { display: block; animation: fadeIn 0.5s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   .rank {
-    font-family: 'Noto Serif JP', serif;
+    font-family: 'Noto Serif JP', "Hiragino Mincho ProN", "Yu Mincho", serif;
     font-size: 1.6rem;
     font-weight: 700;
     text-align: center;
@@ -188,6 +188,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
   details.fortune-item > summary::-webkit-details-marker { display: none; }
   details.fortune-item > summary::before {
@@ -205,15 +206,9 @@
     font-size: 0.85rem;
     color: #777;
   }
-  .fortune-score {
+  .fortune-score, .fortune-tag, .fortune-weight {
     font-size: 0.75rem;
     color: #aaa;
-    margin-left: 6px;
-  }
-  .fortune-tag {
-    font-size: 0.75rem;
-    color: #aaa;
-    margin-left: 6px;
   }
 
   .tags {
@@ -237,7 +232,7 @@
     margin-bottom: 24px;
   }
   .all-fortunes h2 {
-    font-family: 'Noto Serif JP', serif;
+    font-family: 'Noto Serif JP', "Hiragino Mincho ProN", "Yu Mincho", serif;
     font-size: 1.2rem;
     margin-top: 0;
     margin-bottom: 16px;
@@ -274,8 +269,8 @@
   <div class="seed-box">
     <label for="seedInput">お名前（シード）:</label>
     <input type="text" id="seedInput" placeholder="例: イスカ" value="">
-    <button onclick="draw()">おみくじを引く</button>
-    <button class="action-btn secondary" onclick="drawRandom()">ランダムで引く</button>
+    <button type="button" onclick="draw()">おみくじを引く</button>
+    <button type="button" class="action-btn secondary" onclick="drawRandom()">ランダムで引く</button>
   </div>
 
   <div id="resultCard" class="result-card">
@@ -284,8 +279,9 @@
     <div id="items"></div>
     <div class="tags" id="tagsText"></div>
     <div class="actions">
-      <button class="action-btn" onclick="copyResult()">結果をコピー</button>
-      <button class="action-btn secondary" onclick="tweetResult()">Xに投稿</button>
+      <button type="button" class="action-btn" onclick="copyResult()">結果をコピー</button>
+      <button type="button" class="action-btn secondary" onclick="copyShareUrl()">道連れURLをコピー</button>
+      <button type="button" class="action-btn secondary" onclick="tweetResult()">Xに投稿</button>
     </div>
   </div>
 
@@ -305,7 +301,6 @@
 <div id="copyToast" class="copy-toast">コピーしました！</div>
 
 <script>
-// Seeded RNG (Mulberry32)
 function mulberry32(a) {
   return function() {
     var t = a += 0x6D2B79F5;
@@ -386,7 +381,7 @@ const OMIKUJI_DATA = {
       {text: "ストレッチは三日坊主でも、ため息は毎日続けられる。", score: -1, weight: 10},
       {text: "妙に調子がいい日ほど、翌日ちゃんと眠くなる。", score: 1, weight: 10},
       {text: "筋肉痛が来るのが2日後。時間の遅延が仕様になりつつある。", score: -1, weight: 10, tags: ["muscle"]},
-      {text: "炭酸酸飲料はゼロカロリーでも、罪悪感は等倍。", score: 0, weight: 10},
+      {text: "炭酸飲料はゼロカロリーでも、罪悪感は等倍。", score: 0, weight: 10},
       {text: "睡眠の質が異常に高い。ただし寝起きに「今日何曜日？」となる。", score: 3, weight: 6},
       {text: "打鍵音は静かでも、肩こりはメカニカルに響く。", score: -1, weight: 10, tags: ["tech"]},
       {text: "健康診断の数値は優秀だが、精神のログに警告が出ている。", score: 0, weight: 10, tags: ["office"]},
@@ -479,29 +474,32 @@ function drawOmikuji(data, rng) {
 
 let lastResult = null;
 
+function drawWithSeed(seed, isRandom = false) {
+  const rng = createRNG(seed);
+  const result = drawOmikuji(OMIKUJI_DATA, rng);
+  lastResult = { ...result, seed, isRandom };
+  showResult(lastResult);
+}
+
 function draw() {
   const seed = document.getElementById("seedInput").value.trim();
   if (!seed) {
     alert("お名前を入力してください。同じ名前は同じ運命です。");
     return;
   }
-  const rng = createRNG(seed);
-  const result = drawOmikuji(OMIKUJI_DATA, rng);
-  lastResult = result;
-  showResult(result);
+  drawWithSeed(seed, false);
 }
 
 function drawRandom() {
-  const seed = "rand_" + Math.random().toString(36).slice(2);
-  const rng = createRNG(seed);
-  const result = drawOmikuji(OMIKUJI_DATA, rng);
-  lastResult = result;
-  showResult(result);
+  const seed = "rand_" + Math.random().toString(36).slice(2, 10);
+  drawWithSeed(seed, true);
 }
 
 function showResult(result) {
   document.getElementById("rankText").textContent = `【${result.rank}】`;
-  document.getElementById("scoreText").textContent = `score: ${result.totalScore >= 0 ? '+' : ''}${result.totalScore}`;
+  const sign = result.totalScore >= 0 ? "+" : "";
+  const seedNote = result.isRandom ? ` / seed: ${result.seed}` : ` / seed: ${result.seed}`;
+  document.getElementById("scoreText").textContent = `score: ${sign}${result.totalScore}${seedNote}`;
 
   const itemsDiv = document.getElementById("items");
   itemsDiv.innerHTML = "";
@@ -512,24 +510,26 @@ function showResult(result) {
     const scoreSign = item.score > 0 ? "+" : "";
     details.innerHTML = `
       <summary>${label}<span class="item-score-inline">[${scoreSign}${item.score}]</span></summary>
-      <div class="item-body">${item.text}</div>
+      <div class="item-body"></div>
     `;
+    details.querySelector(".item-body").textContent = item.text;
     itemsDiv.appendChild(details);
   }
 
   const tagsDiv = document.getElementById("tagsText");
   const tagEntries = Object.entries(result.tags).sort((a, b) => a[0].localeCompare(b[0]));
-  if (tagEntries.length > 0) {
-    tagsDiv.textContent = "tags: " + tagEntries.map(([k, v]) => `${k}=${v}`).join(", ");
-  } else {
-    tagsDiv.textContent = "";
-  }
+  tagsDiv.textContent = tagEntries.length > 0
+    ? "tags: " + tagEntries.map(([k, v]) => `${k}=${v}`).join(", ")
+    : "";
 
   document.getElementById("resultCard").classList.add("show");
 }
 
 function formatResultText(result) {
-  let lines = [`【${result.rank}】(score: ${result.totalScore >= 0 ? '+' : ''}${result.totalScore})`];
+  const sign = result.totalScore >= 0 ? "+" : "";
+  const lines = [
+    `【${result.rank}】(score: ${sign}${result.totalScore}, seed: ${result.seed})`
+  ];
   for (const [key, label] of Object.entries(LABELS)) {
     const item = result.results[key];
     const scoreSign = item.score > 0 ? "+" : "";
@@ -542,21 +542,47 @@ function formatResultText(result) {
   return lines.join("\n");
 }
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  const toast = document.getElementById("copyToast");
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2000);
+}
+
 function copyResult() {
   if (!lastResult) return;
-  const text = formatResultText(lastResult);
-  navigator.clipboard.writeText(text).then(() => {
-    const toast = document.getElementById("copyToast");
-    toast.classList.add("show");
-    setTimeout(() => toast.classList.remove("show"), 2000);
-  });
+  copyText(formatResultText(lastResult));
+}
+
+function getShareUrl() {
+  if (!lastResult) return "https://isuka-ssp.github.io/omikuji/";
+  const url = new URL("https://isuka-ssp.github.io/omikuji/");
+  url.searchParams.set("seed", lastResult.seed);
+  return url.toString();
+}
+
+function copyShareUrl() {
+  if (!lastResult) return;
+  copyText(getShareUrl());
 }
 
 function tweetResult() {
   if (!lastResult) return;
-  const text = `年明けおみくじの結果: ${lastResult.rank} (score: ${lastResult.totalScore >= 0 ? '+' : ''}${lastResult.totalScore})\n\n道連れにどうぞ\nhttps://isuka-ssp.github.io/omikuji/`;
+  const sign = lastResult.totalScore >= 0 ? "+" : "";
+  const text = `年明けおみくじの結果: ${lastResult.rank} (score: ${sign}${lastResult.totalScore})\n\n道連れにどうぞ\n${getShareUrl()}`;
   const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-  window.open(url, "_blank");
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function renderAllFortunes() {
@@ -573,10 +599,13 @@ function renderAllFortunes() {
       itemDetails.className = "fortune-item";
       const scoreSign = item.score > 0 ? "+" : "";
       const tagStr = item.tags ? `<span class="fortune-tag">[${item.tags.join(", ")}]</span>` : "";
+      const weightStr = `<span class="fortune-weight">w=${item.weight || 1}</span>`;
+      const preview = item.text.slice(0, 14) + (item.text.length > 14 ? "…" : "");
       itemDetails.innerHTML = `
-        <summary>運勢 <span class="fortune-score">[${scoreSign}${item.score}]</span>${tagStr}</summary>
-        <div class="fortune-body">${item.text}</div>
+        <summary><span class="fortune-score">[${scoreSign}${item.score}]</span>${weightStr}${tagStr} <span>${preview}</span></summary>
+        <div class="fortune-body"></div>
       `;
+      itemDetails.querySelector(".fortune-body").textContent = item.text;
       catBody.appendChild(itemDetails);
     }
 
@@ -585,7 +614,18 @@ function renderAllFortunes() {
   }
 }
 
+document.getElementById("seedInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") draw();
+});
+
 renderAllFortunes();
+
+const params = new URLSearchParams(window.location.search);
+const initialSeed = params.get("seed");
+if (initialSeed) {
+  document.getElementById("seedInput").value = initialSeed;
+  drawWithSeed(initialSeed, false);
+}
 </script>
 </body>
 </html>
