@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>年明けおみくじ — 道連れ版</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #f5f0e8;
+    color: #333;
+    margin: 0;
+    padding: 20px;
+    line-height: 1.7;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  h1 {
+    font-family: 'Noto Serif JP', serif;
+    text-align: center;
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+    color: #2c2c2c;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    font-size: 0.9rem;
+    margin-bottom: 28px;
+  }
+  .seed-box {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+  }
+  .seed-box label {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .seed-box input {
+    padding: 10px 14px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 1rem;
+    min-width: 220px;
+    font-family: inherit;
+  }
+  .seed-box button, .action-btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 8px;
+    background: #c0392b;
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+    transition: background 0.2s;
+  }
+  .seed-box button:hover, .action-btn:hover { background: #a93226; }
+  .action-btn.secondary {
+    background: #555;
+  }
+  .action-btn.secondary:hover { background: #333; }
+  .result-card {
+    background: #fff;
+    border: 2px solid #c0392b;
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .result-card.show { display: block; animation: fadeIn 0.5s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .rank {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-align: center;
+    color: #c0392b;
+    margin-bottom: 4px;
+  }
+  .score {
+    text-align: center;
+    color: #888;
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+  }
+
+  /* 折りたたみ項目（結果用） */
+  details.item {
+    padding: 0;
+    border-bottom: 1px dashed #e0d8cc;
+    margin: 0;
+  }
+  details.item:last-child { border-bottom: none; }
+  details.item > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    color: #555;
+    font-size: 0.95rem;
+    user-select: none;
+  }
+  details.item > summary::-webkit-details-marker { display: none; }
+  details.item > summary::before {
+    content: "▸";
+    color: #c0392b;
+    font-size: 1rem;
+    transition: transform 0.2s;
+    display: inline-block;
+  }
+  details.item[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  details.item > summary:hover { color: #c0392b; }
+  .item-body {
+    padding: 0 0 16px 24px;
+    font-size: 1rem;
+    color: #333;
+  }
+  .item-score-inline {
+    font-size: 0.8rem;
+    color: #999;
+    margin-left: 6px;
+  }
+
+  /* 全運勢一覧用折りたたみ */
+  details.cat-details {
+    background: #fff;
+    border: 1px solid #e0d8cc;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  details.cat-details > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 18px;
+    font-weight: 700;
+    color: #444;
+    font-size: 1rem;
+    background: #faf8f4;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  details.cat-details > summary::-webkit-details-marker { display: none; }
+  details.cat-details > summary::before {
+    content: "▸";
+    color: #c0392b;
+    font-size: 1rem;
+    transition: transform 0.2s;
+    display: inline-block;
+  }
+  details.cat-details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  details.cat-details > summary:hover { color: #c0392b; }
+  .cat-body {
+    padding: 10px 18px 14px;
+  }
+  details.fortune-item {
+    border-bottom: 1px dotted #f0ebe3;
+    padding: 0;
+  }
+  details.fortune-item:last-child { border-bottom: none; }
+  details.fortune-item > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 10px 0;
+    font-size: 0.9rem;
+    color: #555;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  details.fortune-item > summary::-webkit-details-marker { display: none; }
+  details.fortune-item > summary::before {
+    content: "▸";
+    color: #c0392b;
+    font-size: 0.85rem;
+    transition: transform 0.2s;
+    display: inline-block;
+  }
+  details.fortune-item[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  .fortune-body {
+    padding: 0 0 10px 20px;
+    font-size: 0.85rem;
+    color: #777;
+  }
+  .fortune-score {
+    font-size: 0.75rem;
+    color: #aaa;
+    margin-left: 6px;
+  }
+  .fortune-tag {
+    font-size: 0.75rem;
+    color: #aaa;
+    margin-left: 6px;
+  }
+
+  .tags {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: #888;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .all-fortunes {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .all-fortunes h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.2rem;
+    margin-top: 0;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .footer {
+    text-align: center;
+    color: #aaa;
+    font-size: 0.8rem;
+    margin-top: 32px;
+  }
+  .copy-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2c2c2c;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .copy-toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>年明けおみくじ</h1>
+  <p class="subtitle">道連れにどうぞ。同じ名前を入れると、いつ引いても同じ結果が出ます。</p>
+
+  <div class="seed-box">
+    <label for="seedInput">お名前（シード）:</label>
+    <input type="text" id="seedInput" placeholder="例: イスカ" value="">
+    <button onclick="draw()">おみくじを引く</button>
+    <button class="action-btn secondary" onclick="drawRandom()">ランダムで引く</button>
+  </div>
+
+  <div id="resultCard" class="result-card">
+    <div class="rank" id="rankText"></div>
+    <div class="score" id="scoreText"></div>
+    <div id="items"></div>
+    <div class="tags" id="tagsText"></div>
+    <div class="actions">
+      <button class="action-btn" onclick="copyResult()">結果をコピー</button>
+      <button class="action-btn secondary" onclick="tweetResult()">Xに投稿</button>
+    </div>
+  </div>
+
+  <div class="all-fortunes">
+    <h2>全運勢一覧</h2>
+    <p style="text-align:center; color:#888; font-size:0.85rem; margin-top:-8px; margin-bottom:16px;">
+      どんな凶が眠っているか、開けて確認できます。
+    </p>
+    <div id="allFortunes"></div>
+  </div>
+
+  <div class="footer">
+    同じシード → 同じ結果。運命は決まっています。
+  </div>
+</div>
+
+<div id="copyToast" class="copy-toast">コピーしました！</div>
+
+<script>
+// Seeded RNG (Mulberry32)
+function mulberry32(a) {
+  return function() {
+    var t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+
+function stringHash(str) {
+  let h = 1779033703;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = h << 13 | h >>> 19;
+  }
+  return function() {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h >>> 0);
+  }
+}
+
+function createRNG(seedStr) {
+  const hashFn = stringHash(seedStr);
+  return mulberry32(hashFn());
+}
+
+const LABELS = {
+  wish: "願望",
+  person: "待ち人",
+  lost: "失せ物",
+  health: "健康",
+  business: "商売",
+  study: "学問",
+  travel: "旅行",
+};
+
+const OMIKUJI_DATA = {
+  categories: {
+    wish: [
+      {text: "叶う。ただし「それ、本当に欲しかったやつ？」という顔で届く。", score: 1, weight: 10},
+      {text: "保留（要・根拠資料の添付）。", score: -1, weight: 10, tags: ["office"]},
+      {text: "叶ったところで、次の日には「で？」と言う自分が予約済み。", score: -3, weight: 8, tags: ["void"]},
+      {text: "棚からぼた餅が落ちる。ただし餅の賞味期限が昨日。", score: 0, weight: 10},
+      {text: "通る。上長が内容を1ミリも読まずに承認ボタンを押す。", score: 3, weight: 6, tags: ["office"]},
+      {text: "仕様変更により、叶う前に要件から削除される。", score: -3, weight: 8, tags: ["tech", "office"]},
+      {text: "想像の斜め上から叶う。角度が急すぎて首を寝違える。", score: 1, weight: 10},
+      {text: "「検討します」の沼に沈む。浮上予定は来期。", score: -1, weight: 10, tags: ["office"]},
+      {text: "祈らなくても勝手に叶う。その代わり、余計な機能も3つ付いてくる。", score: 3, weight: 6, tags: ["tech"]},
+      {text: "願い事の入力欄で文字数オーバーを起こす。", score: -10, weight: 1, tags: ["tech", "void"]},
+    ],
+    person: [
+      {text: "来る。通知音だけ鳴らして画面を閉じると消える。", score: 0, weight: 10},
+      {text: "既読はつかないが、なぜかオンライン表示にはなっている。", score: -1, weight: 10},
+      {text: "来ない。来たら来たで、会話の尺が合わない。", score: -3, weight: 8, tags: ["void"]},
+      {text: "来る。妙にいい感じのタイミングで差し入れを置いて去る。", score: 3, weight: 6},
+      {text: "日程調整のURLを送った瞬間から音信不通になる。", score: -1, weight: 10, tags: ["office"]},
+      {text: "画面越しには毎日会うが、現実の座標が一生重ならない。", score: 0, weight: 10, tags: ["tech"]},
+      {text: "向こうも「そっちから来ると思ってた」と思っている。", score: -1, weight: 10},
+      {text: "来る。ただし全員「ちょっとだけ相談いいですか？」と前置きする。", score: -3, weight: 8, tags: ["office"]},
+      {text: "期待していない相手から、妙に解像度の高い褒め言葉をもらう。", score: 3, weight: 6},
+      {text: "待ち人、そもそも最初からアカウントが存在しない。", score: -10, weight: 1, tags: ["void", "tech"]},
+    ],
+    lost: [
+      {text: "C:\\Users\\Public\\tmp の奥で静かに息をしている。", score: -1, weight: 10, tags: ["tech"]},
+      {text: "そもそも最初から持っていなかった可能性が高い。", score: -3, weight: 8, tags: ["void"]},
+      {text: "セミコロンの位置感覚。", score: -1, weight: 10, tags: ["tech"]},
+      {text: "諦めて新しいのを買った翌日に、机のど真ん中から出てくる。", score: 0, weight: 10},
+      {text: "出る。しかも探していたものより1世代新しい状態で。", score: 3, weight: 6},
+      {text: "「あとで読む」ブックマークの238番目あたりに埋没中。", score: -1, weight: 10, tags: ["tech"]},
+      {text: "出るが、用途を完全に忘れているためゴミ箱へ直行する。", score: 0, weight: 10, tags: ["void"]},
+      {text: "やる気。昨年末に自分へ貸し出したまま未回収。", score: -3, weight: 8, tags: ["office", "void"]},
+      {text: "意外なところから出てくる。ただしホコリが装備品みたいになっている。", score: 1, weight: 10},
+      {text: "git push --force により歴史ごと消滅。復元不可。", score: -10, weight: 1, tags: ["tech"]},
+    ],
+    health: [
+      {text: "鶏むねと白米は裏切らない。体重計の夜は信じるな。", score: 3, weight: 6, tags: ["muscle"]},
+      {text: "ストレッチは三日坊主でも、ため息は毎日続けられる。", score: -1, weight: 10},
+      {text: "妙に調子がいい日ほど、翌日ちゃんと眠くなる。", score: 1, weight: 10},
+      {text: "筋肉痛が来るのが2日後。時間の遅延が仕様になりつつある。", score: -1, weight: 10, tags: ["muscle"]},
+      {text: "炭酸酸飲料はゼロカロリーでも、罪悪感は等倍。", score: 0, weight: 10},
+      {text: "睡眠の質が異常に高い。ただし寝起きに「今日何曜日？」となる。", score: 3, weight: 6},
+      {text: "打鍵音は静かでも、肩こりはメカニカルに響く。", score: -1, weight: 10, tags: ["tech"]},
+      {text: "健康診断の数値は優秀だが、精神のログに警告が出ている。", score: 0, weight: 10, tags: ["office"]},
+      {text: "特に理由もなく腰が「おっ、今日はここまでにしておくか」と言ってくる。", score: -3, weight: 8, tags: ["muscle"]},
+      {text: "くしゃみ一発で、全身のシステムが再起動を要求する。", score: -10, weight: 1, tags: ["muscle", "void"]},
+    ],
+    business: [
+      {text: "利益は出る。ただし帳簿を合わせるのに週末が溶ける。", score: 1, weight: 10, tags: ["office"]},
+      {text: "「今だけ限定」の文字に2回負ける。", score: -1, weight: 10},
+      {text: "使っていないサブスクが、今年も静かに自動更新される。", score: -3, weight: 8, tags: ["tech", "void"]},
+      {text: "忘れた頃にポイントの有効期限が迫り、謎の日用品が増える。", score: 0, weight: 10},
+      {text: "棚卸しで謎のプラス差異が出る。追うな、幸せのうちに閉じろ。", score: 3, weight: 6, tags: ["office"]},
+      {text: "買った瞬間が満足度のピーク。開封は来月。", score: -1, weight: 10},
+      {text: "いい買い物をする。なお「本当に必要か？」の審査は却下された。", score: 1, weight: 10},
+      {text: "財布は軽いが、知識とツッコミどころだけは豊作。", score: 0, weight: 10, tags: ["void"]},
+      {text: "なぜか必要なものほどちょうどセールになっている。", score: 3, weight: 6},
+      {text: "見積もりの桁を1つ見誤る。笑い話になるまで3年。", score: -10, weight: 1, tags: ["office"]},
+    ],
+    study: [
+      {text: "「完全に理解した」の2時間後に「何も分からん」が訪れる。", score: 0, weight: 10, tags: ["tech"]},
+      {text: "積ん読が物理的な防音壁として機能し始める。", score: -1, weight: 10},
+      {text: "点と点が繋がる。ただし繋がった線が変な形をしている。", score: 3, weight: 6},
+      {text: "調べ物を始めたはずが、気づけば別の沼のwikiを7タブ開いている。", score: -1, weight: 10, tags: ["tech"]},
+      {text: "エラーメッセージは正しい。間違っているのはだいたい自分の思い込み。", score: 1, weight: 10, tags: ["tech"]},
+      {text: "難解な本を読み切る。内容の9割は「なんか凄かった」で圧縮保存。", score: 1, weight: 10},
+      {text: "タイポに気づくまで40分かかるが、直した瞬間の脳汁は一級品。", score: 0, weight: 10, tags: ["tech"]},
+      {text: "学ぶほどに「知らないことの一覧」だけが綺麗に整備される。", score: -3, weight: 8, tags: ["void"]},
+      {text: "偶然開いたページに、まさに今欲しかった一文が書いてある。", score: 3, weight: 6},
+      {text: "本番環境で動作確認するまで、テストが全件グリーンだった理由が謎。", score: -10, weight: 1, tags: ["tech"]},
+    ],
+    travel: [
+      {text: "目的地より、途中で見つけた妙な看板の記憶だけ残る。", score: 1, weight: 10},
+      {text: "出発直前に「あれ、鍵閉めたっけ？」が2回発動する。", score: -1, weight: 10},
+      {text: "Googleマップが「ここは通れる」と言い張る細道に誘導される。", score: -1, weight: 10, tags: ["tech"]},
+      {text: "行く先々で信号が青。今日だけ世界の交通管制が味方。", score: 3, weight: 6},
+      {text: "結局、一番落ち着くのは自宅の椅子の半径1メートル以内。", score: 0, weight: 10, tags: ["void"]},
+      {text: "いい景色を見る。ただし写真に撮ると電線が主役になる。", score: 0, weight: 10},
+      {text: "「晴れるって言ったじゃん」を現地で3回言う。", score: -3, weight: 8},
+      {text: "お土産を買いすぎる。配り終わった頃には自分の分がない。", score: 1, weight: 10},
+      {text: "ノリで入った店が大当たり。ただし店名を覚えていない。", score: 3, weight: 6},
+      {text: "財布か充電器のどちらかを必ず家に置いていく。", score: -10, weight: 1},
+    ],
+  }
+};
+
+function judgeRank(totalScore, tags) {
+  if ((tags["void"] || 0) >= 3) return "Effective 虚無++";
+  if ((tags["tech"] || 0) >= 3 && totalScore >= 0) return "本番稼働・吉（暫定）";
+  if ((tags["office"] || 0) >= 3 && totalScore >= 0) return "稟議書通過・中吉";
+  if ((tags["muscle"] || 0) >= 2 && totalScore >= 0) return "超回復・大吉";
+
+  if (totalScore >= 8) return "超・誤差大吉";
+  if (totalScore >= 4) return "まあまあ吉";
+  if (totalScore >= 1) return "既読スルー吉";
+  if (totalScore === 0) return "棚卸し末吉";
+  if (totalScore >= -5) return "US配列凶";
+  return "再起動推奨大凶";
+}
+
+function weightedChoice(items, rng) {
+  const weights = items.map(it => it.weight || 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = rng() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function drawOmikuji(data, rng) {
+  const picked = {};
+  let totalScore = 0;
+  const tags = {};
+
+  for (const [category, items] of Object.entries(data.categories)) {
+    const choice = weightedChoice(items, rng);
+    picked[category] = choice;
+    totalScore += choice.score || 0;
+    if (choice.tags) {
+      for (const tag of choice.tags) {
+        tags[tag] = (tags[tag] || 0) + 1;
+      }
+    }
+  }
+
+  const rank = judgeRank(totalScore, tags);
+  return { rank, totalScore, tags, results: picked };
+}
+
+let lastResult = null;
+
+function draw() {
+  const seed = document.getElementById("seedInput").value.trim();
+  if (!seed) {
+    alert("お名前を入力してください。同じ名前は同じ運命です。");
+    return;
+  }
+  const rng = createRNG(seed);
+  const result = drawOmikuji(OMIKUJI_DATA, rng);
+  lastResult = result;
+  showResult(result);
+}
+
+function drawRandom() {
+  const seed = "rand_" + Math.random().toString(36).slice(2);
+  const rng = createRNG(seed);
+  const result = drawOmikuji(OMIKUJI_DATA, rng);
+  lastResult = result;
+  showResult(result);
+}
+
+function showResult(result) {
+  document.getElementById("rankText").textContent = `【${result.rank}】`;
+  document.getElementById("scoreText").textContent = `score: ${result.totalScore >= 0 ? '+' : ''}${result.totalScore}`;
+
+  const itemsDiv = document.getElementById("items");
+  itemsDiv.innerHTML = "";
+  for (const [key, label] of Object.entries(LABELS)) {
+    const item = result.results[key];
+    const details = document.createElement("details");
+    details.className = "item";
+    const scoreSign = item.score > 0 ? "+" : "";
+    details.innerHTML = `
+      <summary>${label}<span class="item-score-inline">[${scoreSign}${item.score}]</span></summary>
+      <div class="item-body">${item.text}</div>
+    `;
+    itemsDiv.appendChild(details);
+  }
+
+  const tagsDiv = document.getElementById("tagsText");
+  const tagEntries = Object.entries(result.tags).sort((a, b) => a[0].localeCompare(b[0]));
+  if (tagEntries.length > 0) {
+    tagsDiv.textContent = "tags: " + tagEntries.map(([k, v]) => `${k}=${v}`).join(", ");
+  } else {
+    tagsDiv.textContent = "";
+  }
+
+  document.getElementById("resultCard").classList.add("show");
+}
+
+function formatResultText(result) {
+  let lines = [`【${result.rank}】(score: ${result.totalScore >= 0 ? '+' : ''}${result.totalScore})`];
+  for (const [key, label] of Object.entries(LABELS)) {
+    const item = result.results[key];
+    const scoreSign = item.score > 0 ? "+" : "";
+    lines.push(`${label}: ${item.text} [${scoreSign}${item.score}]`);
+  }
+  const tagEntries = Object.entries(result.tags).sort((a, b) => a[0].localeCompare(b[0]));
+  if (tagEntries.length > 0) {
+    lines.push("tags: " + tagEntries.map(([k, v]) => `${k}=${v}`).join(", "));
+  }
+  return lines.join("\n");
+}
+
+function copyResult() {
+  if (!lastResult) return;
+  const text = formatResultText(lastResult);
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById("copyToast");
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2000);
+  });
+}
+
+function tweetResult() {
+  if (!lastResult) return;
+  const text = `年明けおみくじの結果: ${lastResult.rank} (score: ${lastResult.totalScore >= 0 ? '+' : ''}${lastResult.totalScore})`;
+  const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+  window.open(url, "_blank");
+}
+
+function renderAllFortunes() {
+  const container = document.getElementById("allFortunes");
+  for (const [catKey, items] of Object.entries(OMIKUJI_DATA.categories)) {
+    const catDetails = document.createElement("details");
+    catDetails.className = "cat-details";
+    catDetails.innerHTML = `<summary>${LABELS[catKey]}</summary>`;
+    const catBody = document.createElement("div");
+    catBody.className = "cat-body";
+
+    for (const item of items) {
+      const itemDetails = document.createElement("details");
+      itemDetails.className = "fortune-item";
+      const scoreSign = item.score > 0 ? "+" : "";
+      const tagStr = item.tags ? `<span class="fortune-tag">[${item.tags.join(", ")}]</span>` : "";
+      itemDetails.innerHTML = `
+        <summary>運勢 <span class="fortune-score">[${scoreSign}${item.score}]</span>${tagStr}</summary>
+        <div class="fortune-body">${item.text}</div>
+      `;
+      catBody.appendChild(itemDetails);
+    }
+
+    catDetails.appendChild(catBody);
+    container.appendChild(catDetails);
+  }
+}
+
+renderAllFortunes();
+</script>
+</body>
+</html>
